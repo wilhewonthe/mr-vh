@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAM VAULT // Zero-Disk-Plaintext Secrets Manager — MRVH VENTURES</title>
+  <meta name="description" content="Zero-disk-plaintext TUI & CLI secrets manager backed by age encryption, ChaCha20-Poly1305 AEAD, RLIMIT_CORE=0 crash-dump lockout, and 20s SHA-256 clipboard auto-wipe.">
+  <style>
+    @font-face {
+      font-family: 'Ethnocentric';
+      src: url('/assets/fonts/Ethnocentric.woff2') format('woff2'),
+           url('./assets/fonts/Ethnocentric.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Nasalization';
+      src: url('/assets/fonts/Nasalization.woff2') format('woff2'),
+           url('./assets/fonts/Nasalization.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Anticode';
+      src: url('/assets/fonts/Anticode.woff2') format('woff2'),
+           url('./assets/fonts/Anticode.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: #07090e;
+      --bg-chamber: #0c1018;
+      --bg-panel: #111722;
+      --bg-elevated: #161f2e;
+      --border-line: #1f2c40;
+      --border-bright: #2c405e;
+
+      --bone: #eef4fa;
+      --text-secondary: #9cb2c9;
+      --text-dim: #7992ad;
+
+      --cipher-green: #10b981;
+      --cipher-green-soft: rgba(16, 185, 129, 0.14);
+      --redact-crimson: #f43f5e;
+      --redact-crimson-soft: rgba(244, 63, 94, 0.15);
+      --sovereign-gold: #e5b842;
+      --sovereign-gold-soft: rgba(229, 184, 66, 0.14);
+      --cyber-cyan: #00d8ec;
+      --cyber-cyan-soft: rgba(0, 216, 236, 0.12);
+
+      --font-display: 'Ethnocentric', 'Nasalization', sans-serif;
+      --font-subdisplay: 'Nasalization', sans-serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background: var(--cipher-green);
+      color: var(--bg-obsidian);
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-obsidian);
+      color: var(--bone);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+      caret-color: var(--cipher-green);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-bright) var(--bg-obsidian);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-obsidian);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-bright);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--cipher-green);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cipher-green);
+      outline-offset: 3px;
+    }
+
+    a {
+      color: var(--cyber-cyan);
+      text-underline-offset: 4px;
+      transition: color 0.2s var(--ease-out-expo);
+    }
+    a:hover {
+      color: var(--cipher-green);
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ==========================================================================
+       "SHHHHH! SECRET!" ABLITERATED INTRO SEQUENCE OVERLAY
+       ========================================================================== */
+    .shh-intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-obsidian);
+      padding: 24px;
+      transition: opacity 0.55s var(--ease-out-expo), clip-path 0.65s var(--ease-out-expo), visibility 0.55s;
+      clip-path: inset(0 0 0 0);
+    }
+
+    .shh-intro-overlay.is-dismissed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      clip-path: inset(50% 0 50% 0);
+    }
+
+    .shh-stage {
+      width: 100%;
+      max-width: 780px;
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      padding: 36px 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shh-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-line);
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .shh-badge-alert {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--redact-crimson);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .shh-centerpiece {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .shh-sigil-svg {
+      width: 76px;
+      height: 76px;
+      flex-shrink: 0;
+    }
+
+    .shh-headline {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 4.2vw, 3.1rem);
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      color: var(--bone);
+      text-wrap: balance;
+    }
+
+    .shh-subline {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--sovereign-gold);
+      margin-top: 6px;
+    }
+
+    /* Animated .env Redaction / Abliteration Lines */
+    .abliterate-feed {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-line);
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: grid;
+      gap: 10px;
+      position: relative;
+    }
+
+    .env-leak-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: rgba(244, 63, 94, 0.06);
+      overflow: hidden;
+    }
+
+    .env-leak-text {
+      color: var(--redact-crimson);
+      transition: opacity 0.25s var(--ease-out-expo);
+      word-break: break-all;
+    }
+
+    .env-cipher-replacement {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--bg-panel);
+      color: var(--cipher-green);
+      transform: translateX(-101%);
+      transition: transform 0.45s var(--ease-out-expo);
+    }
+
+    .shh-stage.is-abliterating .env-cipher-replacement {
+      transform: translateX(0);
+    }
+
+    .shh-stamp {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .shh-status-readout {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--cipher-green);
+      font-weight: 600;
+    }
+
+    .shh-skip-btn {
+      background: var(--bg-elevated);
+      color: var(--bone);
+      border: 1px solid var(--border-bright);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s var(--ease-out-expo), border-color 0.2s var(--ease-out-expo);
+    }
+    .shh-skip-btn:hover {
+      background: var(--cipher-green);
+      color: var(--bg-obsidian);
+      border-color: var(--cipher-green);
+    }
+
+    /* ==========================================================================
+       TOP NAVIGATION MASTHEAD
+       ========================================================================== */
+    .masthead {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(7, 9, 14, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-line);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--bone);
+    }
+
+    .brand-badge {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      color: var(--cipher-green);
+      letter-spacing: 0.04em;
+    }
+
+    .brand-title {
+      font-family: var(--font-subdisplay);
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      color: var(--bone);
+    }
+
+    .masthead-nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-link {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-link:hover {
+      color: var(--bone);
+      background: var(--bg-elevated);
+    }
+
+    .nav-btn-replay {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: var(--redact-crimson-soft);
+      color: var(--bone);
+      border: 1px solid var(--redact-crimson);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s var(--ease-out-expo);
+    }
+    .nav-btn-replay:hover {
+      background: var(--redact-crimson);
+      color: var(--bg-obsidian);
+    }
+
+    .nav-btn-bf {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--sovereign-gold);
+      color: var(--bg-obsidian);
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      transition: transform 0.2s var(--ease-out-expo), background 0.2s;
+    }
+    .nav-btn-bf:hover {
+      background: var(--bone);
+      color: var(--bg-obsidian);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       BLACK FRIDAY RIBBON BAR
+       ========================================================================== */
+    .bf-banner {
+      background: var(--bg-chamber);
+      border-bottom: 1px solid var(--border-bright);
+      padding: 10px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    .bf-pill {
+      background: var(--sovereign-gold-soft);
+      color: var(--sovereign-gold);
+      border: 1px solid var(--sovereign-gold);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.75rem;
+    }
+
+    .bf-strike {
+      text-decoration: line-through;
+      color: var(--text-dim);
+      margin-right: 4px;
+    }
+
+    /* ==========================================================================
+       MAIN CONTAINER & FIRST VIEWPORT COMMAND STAGE
+       ========================================================================== */
+    .page-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 28px 96px;
+    }
+
+    .first-viewport-stage {
+      padding: 48px 0 64px;
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 44px;
+      align-items: start;
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 3.6vw, 3.35rem);
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      color: var(--bone);
+      text-wrap: balance;
+      margin-bottom: 20px;
+    }
+
+    .hero-title-accent {
+      color: var(--cipher-green);
+      display: block;
+      margin-top: 6px;
+    }
+
+    .hero-lead {
+      font-size: 1.06rem;
+      color: var(--text-secondary);
+      max-width: 66ch;
+      margin-bottom: 28px;
+    }
+
+    .hero-lead code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      color: var(--cyber-cyan);
+      background: var(--bg-panel);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Telemetry Status Strip */
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .telemetry-chip {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-bright);
+      color: var(--bone);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .led-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cipher-green);
+      display: inline-block;
+    }
+
+    /* Hero Offer Grid (No Nested Cards) */
+    .hero-offer-box {
+      margin-bottom: 24px;
+    }
+
+    .offer-price-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .offer-tier {
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .offer-tier.is-featured {
+      border-color: var(--sovereign-gold);
+      background: rgba(229, 184, 66, 0.06);
+    }
+
+    .offer-tier-name {
+      font-family: var(--font-subdisplay);
+      font-size: 0.88rem;
+      color: var(--bone);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .offer-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      background: var(--sovereign-gold);
+      color: var(--bg-obsidian);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .offer-price-line {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .offer-price-now {
+      font-family: var(--font-mono);
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--bone);
+    }
+
+    .offer-price-was {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      text-decoration: line-through;
+      color: var(--redact-crimson);
+    }
+
+    .offer-price-note {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-primary-gold {
+      flex: 1;
+      min-width: 210px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--sovereign-gold);
+      color: var(--bg-obsidian);
+      font-family: var(--font-subdisplay);
+      font-size: 0.92rem;
+      padding: 14px 20px;
+      border-radius: 10px;
+      border: none;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease-out-expo), background 0.2s;
+    }
+    .btn-primary-gold:hover {
+      background: var(--bone);
+      color: var(--bg-obsidian);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary-cipher {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      color: var(--cipher-green);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 14px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--cipher-green);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s var(--ease-out-expo), color 0.2s;
+    }
+    .btn-secondary-cipher:hover {
+      background: var(--cipher-green);
+      color: var(--bg-obsidian);
+    }
+
+    /* ==========================================================================
+       RIGHT COLUMN: LIVE PLAYABLE TUI & CLI SIMULATOR
+       ========================================================================== */
+    .tui-simulator-shell {
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .tui-window-bar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-line);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .tui-window-dots {
+      display: flex;
+      gap: 7px;
+    }
+    .tui-window-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-crimson { background: var(--redact-crimson); }
+    .dot-gold { background: var(--sovereign-gold); }
+    .dot-green { background: var(--cipher-green); }
+
+    .tui-window-title {
+      color: var(--text-secondary);
+    }
+
+    .tui-ram-badge {
+      color: var(--cipher-green);
+      background: var(--cipher-green-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .tui-screen-body {
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    .tui-posture-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-line);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .tui-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+    }
+
+    .tui-table th {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-bright);
+      color: var(--cyber-cyan);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+    }
+
+    .tui-table td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-line);
+      color: var(--bone);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .tui-table tr.is-selected td {
+      background: rgba(0, 216, 236, 0.1);
+    }
+
+    .tui-table tr:hover td {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .cat-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      background: var(--bg-elevated);
+      color: var(--sovereign-gold);
+    }
+
+    .secret-masked {
+      color: var(--text-dim);
+    }
+
+    .secret-revealed {
+      color: var(--sovereign-gold);
+      font-weight: 700;
+      background: var(--sovereign-gold-soft);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Live Clipboard TTL Countdown Bar */
+    .ttl-wipe-bar {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .ttl-wipe-bar.is-active {
+      display: block;
+    }
+
+    .ttl-wipe-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      margin-bottom: 8px;
+      color: var(--cyber-cyan);
+    }
+
+    .ttl-progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ttl-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--cipher-green);
+      transform-origin: left center;
+      transform: scaleX(1);
+      transition: transform 0.2s linear;
+    }
+
+    /* Interactive Action Controls inside TUI */
+    .tui-controls-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tui-action-btn {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: var(--bg-elevated);
+      color: var(--bone);
+      border: 1px solid var(--border-bright);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .tui-action-btn:hover {
+      border-color: var(--cyber-cyan);
+      color: var(--cyber-cyan);
+    }
+    .tui-action-btn kbd {
+      color: var(--cipher-green);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    /* Inline Add Key Drawer inside Simulator */
+    .tui-inline-drawer {
+      display: none;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+    .tui-inline-drawer.is-open {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+    }
+
+    .tui-input {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-line);
+      color: var(--bone);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+
+    .tui-console-log {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.78rem;
+      color: var(--cipher-green);
+      min-height: 62px;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       SECTION 2: THREAT & FORENSICS MATRIX
+       ========================================================================== */
+    .section-block {
+      padding: 72px 0;
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .section-heading {
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 2.8vw, 2.4rem);
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+      color: var(--bone);
+      text-wrap: balance;
+      margin-bottom: 14px;
+    }
+
+    .section-lead {
+      font-size: 1.02rem;
+      color: var(--text-secondary);
+      max-width: 68ch;
+      margin-bottom: 36px;
+    }
+
+    .matrix-scroll {
+      overflow-x: auto;
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .forensic-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 760px;
+    }
+
+    .forensic-table th {
+      background: var(--bg-panel);
+      padding: 16px 18px;
+      text-align: left;
+      font-family: var(--font-subdisplay);
+      font-size: 0.86rem;
+      color: var(--bone);
+      border-bottom: 1px solid var(--border-bright);
+    }
+
+    .forensic-table th.col-ramvault {
+      color: var(--cipher-green);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .forensic-table td {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-line);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    .forensic-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .forensic-table td.col-ramvault {
+      color: var(--bone);
+      background: rgba(16, 185, 129, 0.05);
+      font-weight: 500;
+    }
+
+    .status-fail {
+      color: var(--redact-crimson);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .status-warn {
+      color: var(--sovereign-gold);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .status-pass {
+      color: var(--cipher-green);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ==========================================================================
+       SECTION 3: INTERACTIVE CRYPTOGRAPHIC & KERNEL PIPELINE INSPECTOR
+       ========================================================================== */
+    .pipeline-layout {
+      display: grid;
+      grid-template-columns: 0.95fr 1.25fr;
+      gap: 32px;
+      align-items: stretch;
+    }
+
+    .pipeline-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pipeline-step-btn {
+      text-align: left;
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-line);
+      border-radius: 12px;
+      padding: 18px 20px;
+      color: var(--bone);
+      cursor: pointer;
+      transition: border-color 0.2s var(--ease-out-expo), background 0.2s;
+    }
+
+    .pipeline-step-btn:hover {
+      border-color: var(--border-bright);
+      background: var(--bg-panel);
+    }
+
+    .pipeline-step-btn.is-active {
+      border-color: var(--cipher-green);
+      background: var(--bg-panel);
+    }
+
+    .step-btn-title {
+      font-family: var(--font-subdisplay);
+      font-size: 1rem;
+      color: var(--bone);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .step-btn-tag {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--cipher-green);
+    }
+
+    .step-btn-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .pipeline-code-stage {
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .code-stage-header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-line);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--cyber-cyan);
+    }
+
+    .code-stage-pre {
+      padding: 22px;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.65;
+      color: var(--bone);
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    .code-stage-footer {
+      border-top: 1px solid var(--border-line);
+      padding: 14px 18px;
+      background: var(--bg-obsidian);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cipher-green);
+    }
+
+    /* ==========================================================================
+       SECTION 4: BLACK FRIDAY COMMERCIAL LICENSING & CHECKOUT
+       ========================================================================== */
+    .pricing-split-layout {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .pricing-slab {
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-line);
+      border-radius: 14px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pricing-slab.is-lifetime {
+      border-color: var(--sovereign-gold);
+      background: linear-gradient(180deg, rgba(229, 184, 66, 0.08) 0%, var(--bg-chamber) 45%);
+    }
+
+    .slab-tier-title {
+      font-family: var(--font-subdisplay);
+      font-size: 1.2rem;
+      color: var(--bone);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slab-Sub {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .slab-price-block {
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-line);
+    }
+
+    .slab-amount {
+      font-family: var(--font-mono);
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--bone);
+    }
+
+    .slab-period {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .slab-regular {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--redact-crimson);
+      margin-top: 4px;
+    }
+
+    .slab-features {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      margin-bottom: 28px;
+      font-size: 0.9rem;
+      color: var(--bone);
+    }
+
+    .slab-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .feat-check {
+      color: var(--cipher-green);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Interactive Checkout / License Generator Panel */
+    .checkout-console {
+      margin-top: 36px;
+      background: var(--bg-chamber);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .checkout-title {
+      font-family: var(--font-subdisplay);
+      font-size: 1.25rem;
+      color: var(--bone);
+      margin-bottom: 8px;
+    }
+
+    .checkout-desc {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      max-width: 60ch;
+      margin-bottom: 16px;
+    }
+
+    .install-cmd-box {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-bright);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--cipher-green);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .copy-cmd-btn {
+      background: var(--bg-elevated);
+      color: var(--bone);
+      border: 1px solid var(--border-bright);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .copy-cmd-btn:hover {
+      border-color: var(--cipher-green);
+      color: var(--cipher-green);
+    }
+
+    /* Footer */
+    .site-footer {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 32px 28px 64px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 1024px) {
+      .first-viewport-stage,
+      .pipeline-layout,
+      .pricing-split-layout,
+      .checkout-console {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell {
+        padding: 0 18px 64px;
+      }
+      .masthead {
+        padding: 12px 18px;
+      }
+      .offer-price-grid {
+        grid-template-columns: 1fr;
+      }
+      .shh-centerpiece {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .tui-inline-drawer.is-open {
+        grid-template-columns: 1fr;
+      }
+      .tui-table th:nth-child(3),
+      .tui-table td:nth-child(3) {
+        display: none;
+      }
+      .tui-screen-body {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       "SHHHHH! SECRET!" ABLITERATED INTRO GRAPHIC OVERLAY
+       ======================================================================== -->
+  <div class="shh-intro-overlay" id="shhIntroOverlay" role="dialog" aria-modal="true" aria-label="RAM Vault Classified Intro">
+    <div class="shh-stage" id="shhStage">
+      <div class="shh-top-bar">
+        <span class="shh-badge-alert">● PLAINTEXT LEAK DETECTED ON DISK</span>
+        <span>KERNEL GUARD // RLIMIT_CORE = (0, 0)</span>
+      </div>
+
+      <div class="shh-centerpiece">
+        <!-- Custom SVG Cipher Lock & Silence Crest -->
+        <svg class="shh-sigil-svg" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <rect x="6" y="6" width="68" height="68" rx="14" stroke="#f43f5e" stroke-width="2" />
+          <path d="M26 36V27C26 19.268 32.268 13 40 13C47.732 13 54 19.268 54 27V36" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+          <rect x="20" y="36" width="40" height="30" rx="6" fill="#111722" stroke="#10b981" stroke-width="2.5"/>
+          <path d="M40 44V58" stroke="#e5b842" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="40" cy="43" r="3" fill="#e5b842"/>
+        </svg>
+        <div>
+          <div class="shh-headline">SHHHHH! SECRET!</div>
+          <div class="shh-subline" id="shhSubline">ABLITERATING DISK PLAINTEXT INTO LOCKED RAM...</div>
+        </div>
+      </div>
+
+      <div class="abliterate-feed">
+        <div class="env-leak-row">
+          <span class="env-leak-text">COINBASE_API_SECRET="cb_live_98f72a104e88c31b902f"</span>
+          <div class="env-cipher-replacement">
+            <span>age1x25519 // 9f8e2b04c1a7... [RAM PIPE ONLY]</span>
+            <span>ABLITERATED ✓</span>
+          </div>
+        </div>
+        <div class="env-leak-row">
+          <span class="env-leak-text">OPENAI_ORG_KEY="sk-proj-44109x8b771c92a001e3f"</span>
+          <div class="env-cipher-replacement">
+            <span>ChaCha20-Poly1305 // 7d31a9c0e4... [RLIMIT_CORE=0]</span>
+            <span>ABLITERATED ✓</span>
+          </div>
+        </div>
+        <div class="env-leak-row">
+          <span class="env-leak-text">ANTHROPIC_ADMIN_KEY="sk-ant-api03-88219f00c2a"</span>
+          <div class="env-cipher-replacement">
+            <span>SHA-256 Clipboard TTL // 20s Auto-Zero Armed</span>
+            <span>ABLITERATED ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="shh-stamp">
+        <span class="shh-status-readout" id="shhStatusReadout">0 BYTES OF PLAINTEXT ON SSD // ENTERING VAULT...</span>
+        <button type="button" class="shh-skip-btn" id="shhSkipBtn">Enter Vault Now [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       TOP MASTHEAD
+       ======================================================================== -->
+  <header class="masthead">
+    <a href="/#projects" class="brand-home" aria-label="MRVH Ventures Command Deck">
+      <span class="brand-badge">MRVH // VAULT</span>
+      <span class="brand-title">RAM VAULT v1.0</span>
+    </a>
+
+    <nav class="masthead-nav" aria-label="Primary Navigation">
+      <button type="button" class="nav-btn-replay" id="replayShhBtn">🤫 Replay "Shhhhh!" Intro</button>
+      <a href="#forensics" class="nav-link">Threat Matrix</a>
+      <a href="#pipeline" class="nav-link">Crypto Pipeline</a>
+      <a href="#pricing" class="nav-btn-bf">🔥 Black Friday: $19 Lifetime</a>
+    </nav>
+  </header>
+
+  <!-- ========================================================================
+       BLACK FRIDAY LAUNCH BANNER
+       ======================================================================== -->
+  <div class="bf-banner" role="region" aria-label="Black Friday Promotion">
+    <span class="bf-pill">BLACK FRIDAY SALE</span>
+    <span>
+      Own <strong>RAM Vault Sovereign Pro</strong> forever for <span class="bf-strike">$39.99</span> <strong>$19.00 Lifetime</strong>
+      or <span class="bf-strike">$6.99/mo</span> <strong>$3.99/mo</strong> — 4.76-month breakeven.
+    </span>
+  </div>
+
+  <!-- ========================================================================
+       MAIN CONTENT SHELL
+       ======================================================================== -->
+  <main class="page-shell">
+
+    <!-- FIRST VIEWPORT: ASYMMETRIC PITCH + PLAYABLE LIVE RAM TUI -->
+    <section class="first-viewport-stage">
+      <div>
+        <h1 class="hero-title">
+          SHHHHH! YOUR .ENV FILE IS LEAKING.
+          <span class="hero-title-accent">ABLITERATE DISK PLAINTEXT.</span>
+        </h1>
+
+        <p class="hero-lead">
+          Every plaintext <code>.env</code> file sits on NVMe wear-leveling blocks, slips into cloud backups, and dumps decrypted heap memory on process crash. <strong>RAM Vault</strong> pipes <code>age</code> v1.3+ and <code>ChaCha20-Poly1305</code> ciphertext directly into core-dump-locked RAM (<code>RLIMIT_CORE = 0</code>), injects secrets straight into child processes, and wipes your clipboard in 20 seconds with a SHA-256 verification guard.
+        </p>
+
+        <div class="telemetry-strip">
+          <span class="telemetry-chip"><span class="led-dot"></span>RLIMIT_CORE: (0, 0) LOCKED</span>
+          <span class="telemetry-chip">age v1.3+ &amp; ChaCha20-Poly1305</span>
+          <span class="telemetry-chip">20s SHA-256 Clipboard Auto-Wipe</span>
+          <span class="telemetry-chip">6/6 Pytest Suite Passing</span>
+        </div>
+
+        <div class="hero-offer-box">
+          <div class="offer-price-grid">
+            <div class="offer-tier is-featured">
+              <div class="offer-tier-name">
+                <span>LIFETIME SOVEREIGN</span>
+                <span class="offer-tag">52% OFF · BEST VALUE</span>
+              </div>
+              <div class="offer-price-line">
+                <span class="offer-price-now">$19.00</span>
+                <span class="offer-price-was">$39.99</span>
+              </div>
+              <div class="offer-price-note">One-time payment · Unlimited local machines &amp; bots</div>
+            </div>
+
+            <div class="offer-tier">
+              <div class="offer-tier-name">
+                <span>PRO MONTHLY</span>
+                <span class="offer-tag">43% OFF</span>
+              </div>
+              <div class="offer-price-line">
+                <span class="offer-price-now">$3.99<small style="font-size:0.5em">/mo</small></span>
+                <span class="offer-price-was">$6.99/mo</span>
+              </div>
+              <div class="offer-price-note">Cancel anytime · Full CLI, Rich TUI &amp; .env migrator</div>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <a href="#pricing" class="btn-primary-gold">Claim $19.00 Black Friday Lifetime →</a>
+            <button type="button" class="btn-secondary-cipher" id="focusTuiBtn">Test Live RAM TUI →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAYABLE INTERACTIVE TUI SIMULATOR -->
+      <div class="tui-simulator-shell" id="liveTuiSimulator" role="region" aria-label="Interactive RAM Vault Terminal Simulator">
+        <div class="tui-window-bar">
+          <div class="tui-window-dots">
+            <span class="dot-crimson"></span>
+            <span class="dot-gold"></span>
+            <span class="dot-green"></span>
+          </div>
+          <span class="tui-window-title">ram-vault tui — ~/.local/share/ram_vault/vault.age</span>
+          <span class="tui-ram-badge" id="tuiLockBadge">● DECRYPTED IN RAM ONLY</span>
+        </div>
+
+        <div class="tui-screen-body">
+          <div class="tui-posture-header">
+            <span><strong>RLIMIT_CORE:</strong> LOCKED (0, 0)</span>
+            <span><strong>Engine:</strong> age v1.3.2 + AEAD</span>
+            <span><strong>Mode:</strong> 0600 Atomic</span>
+          </div>
+
+          <table class="tui-table" aria-label="Decrypted Vault Keys in RAM">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Key Name</th>
+                <th scope="col">Category</th>
+                <th scope="col">Preview / RAM Buffer</th>
+              </tr>
+            </thead>
+            <tbody id="tuiTableBody">
+              <!-- Populated dynamically by JS -->
+            </tbody>
+          </table>
+
+          <!-- 20-Second SHA-256 Clipboard Auto-Wipe Countdown -->
+          <div class="ttl-wipe-bar" id="ttlWipeBar">
+            <div class="ttl-wipe-top">
+              <span id="ttlWipeLabel">Clipboard SHA-256 Guard Armed (8f9d2a1c...)</span>
+              <strong id="ttlWipeSeconds">20.0s</strong>
+            </div>
+            <div class="ttl-progress-track">
+              <div class="ttl-progress-fill" id="ttlProgressFill"></div>
+            </div>
+          </div>
+
+          <!-- Inline Add Secret Drawer -->
+          <div class="tui-inline-drawer" id="tuiAddDrawer">
+            <input type="text" class="tui-input" id="newSecretKey" placeholder="Key name (e.g. BYBIT_API_KEY)" aria-label="New secret key name">
+            <input type="password" class="tui-input" id="newSecretVal" placeholder="Secret value (encrypted in RAM)" aria-label="New secret value">
+            <button type="button" class="tui-action-btn" id="confirmAddSecretBtn">Encrypt &amp; Save</button>
+          </div>
+
+          <div class="tui-controls-grid">
+            <button type="button" class="tui-action-btn" id="btnCopyTtl"><kbd>[c]</kbd>Copy w/ 20s Wipe</button>
+            <button type="button" class="tui-action-btn" id="btnPeekSecret"><kbd>[v]</kbd>Peek Selected</button>
+            <button type="button" class="tui-action-btn" id="btnAddSecret"><kbd>[a]</kbd>Add / Rotate Key</button>
+            <button type="button" class="tui-action-btn" id="btnExecSubproc"><kbd>[r]</kbd>Exec Bot w/ RAM Env</button>
+            <button type="button" class="tui-action-btn" id="btnLockVault"><kbd>[q]</kbd>Zero RAM &amp; Lock</button>
+          </div>
+
+          <div class="tui-console-log" id="tuiConsoleLog" aria-live="polite">
+            &gt; Vault unlocked via stdout pipe (0 bytes written to disk). Click any row above, then test [c] Copy TTL, [v] Peek, or [r] Exec Bot.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 2: FORENSIC THREAT MATRIX
+         ====================================================================== -->
+    <section class="section-block" id="forensics">
+      <h2 class="section-heading">WHY .ENV FILES &amp; CLOUD VAULTS FAIL FORENSIC AUDITS</h2>
+      <p class="section-lead">
+        Most developers either leave raw keys sitting in <code>.env</code> files or pay $8–$29/month per seat for cloud CLI wrappers that cache tokens on disk and add 350ms+ network roundtrips to every bot invocation.
+      </p>
+
+      <div class="matrix-scroll" tabindex="0" role="region" aria-label="Forensic Security Comparison Table">
+        <table class="forensic-table">
+          <thead>
+            <tr>
+              <th scope="col">Forensic Vector</th>
+              <th scope="col">Plaintext <code>.env</code> Files</th>
+              <th scope="col">Cloud Vault CLIs</th>
+              <th scope="col">Naive Bash / Age Scripts</th>
+              <th scope="col" class="col-ramvault">RAM Vault (<code>rvault</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SSD / Disk Plaintext Footprint</strong></td>
+              <td><span class="status-fail">CRITICAL FAIL</span>Persists in NVMe blocks, git worktrees, and TimeMachine/rsync snapshots.</td>
+              <td><span class="status-warn">PARTIAL RISK</span>Local SQLite session caches and daemon sockets on disk.</td>
+              <td><span class="status-warn">PARTIAL RISK</span>Often decrypts to <code>/tmp</code> or non-atomic files before sourcing.</td>
+              <td class="col-ramvault"><span class="status-pass">ZERO BYTES ON DISK</span>Decrypts over <code>stdout</code> pipe or in-RAM <code>ChaCha20-Poly1305</code> buffer.</td>
+            </tr>
+            <tr>
+              <td><strong>Crash Core Dump Protection</strong></td>
+              <td><span class="status-fail">EXPOSED</span>Process crash writes env vars to <code>/var/lib/systemd/coredump</code>.</td>
+              <td><span class="status-warn">UNSET BY DEFAULT</span>Depends on wrapper binary; child scripts remain exposed.</td>
+              <td><span class="status-fail">EXPOSED</span>Python/shell crashes dump decrypted heap to disk.</td>
+              <td class="col-ramvault"><span class="status-pass">RLIMIT_CORE = (0, 0)</span>Kernel hard-limit set to zero on import before any unlock occurs.</td>
+            </tr>
+            <tr>
+              <td><strong>Clipboard Auto-Wipe Hygiene</strong></td>
+              <td><span class="status-fail">INFINITE LEAK</span>Manual copy stays in clipboard manager forever.</td>
+              <td><span class="status-warn">BLIND WIPE</span>Timer overwrites clipboard even if you copied new code 5s later.</td>
+              <td><span class="status-fail">BLIND WIPE</span><code>sleep 20 &amp;&amp; wl-copy ""</code> clobbers newer clipboard contents.</td>
+              <td class="col-ramvault"><span class="status-pass">SHA-256 VERIFIED TTL</span>Detached guard checks SHA-256 digest at 20s; wipes only if secret still matches.</td>
+            </tr>
+            <tr>
+              <td><strong>Vault Write Atomicity</strong></td>
+              <td><span class="status-fail">NON-ATOMIC</span>In-place editor saves can truncate or leave <code>.swp</code> files.</td>
+              <td><span class="status-pass">CLOUD SYNCED</span>Requires internet &amp; vendor uptime to rotate keys.</td>
+              <td><span class="status-fail">CORRUPTION RISK</span>Cancelled passphrase prompt overwrites vault with 0-byte file.</td>
+              <td class="col-ramvault"><span class="status-pass">ATOMIC 0600 REPLACE</span><code>mkstemp(0600)</code> + <code>fsync</code> + <code>os.replace</code> only after cipher verification.</td>
+            </tr>
+            <tr>
+              <td><strong>Total Ownership Cost (3 Years)</strong></td>
+              <td><span class="status-fail">1 BREACH = TOTAL LOSS</span>Leaked exchange or LLM API key drains wallet in minutes.</td>
+              <td><span class="status-warn">$288 – $1,044 / 3 YRS</span>Recurring per-seat SaaS tax forever.</td>
+              <td><span class="status-warn">DIY MAINTENANCE</span>Breaks across Wayland/X11/macOS or missing <code>age</code> binary.</td>
+              <td class="col-ramvault"><span class="status-pass">$19.00 ONCE (BLACK FRIDAY)</span>Own forever, or $3.99/mo. Dual <code>age</code> + pure-Python AEAD engine.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 3: INTERACTIVE CRYPTOGRAPHIC & KERNEL PIPELINE INSPECTOR
+         ====================================================================== -->
+    <section class="section-block" id="pipeline">
+      <h2 class="section-heading">INSPECT THE PRODUCTION HARDENING PIPELINE</h2>
+      <p class="section-lead">
+        Click each defense layer below to inspect the exact Python implementation running inside <code>ram_vault</code>. No black boxes, no telemetry calls home.
+      </p>
+
+      <div class="pipeline-layout">
+        <div class="pipeline-steps" role="tablist" aria-label="Cryptographic Defense Layers">
+          <button type="button" class="pipeline-step-btn is-active" data-step="0" role="tab" aria-selected="true">
+            <div class="step-btn-title">
+              <span>Kernel Core-Dump Lockout</span>
+              <span class="step-btn-tag">RLIMIT_CORE = (0, 0)</span>
+            </div>
+            <div class="step-btn-desc">
+              Prevents Linux <code>systemd-coredump</code> and macOS CrashReporter from writing decrypted RAM pages to disk if the process receives <code>SIGSEGV</code> or <code>SIGABRT</code>.
+            </div>
+          </button>
+
+          <button type="button" class="pipeline-step-btn" data-step="1" role="tab" aria-selected="false">
+            <div class="step-btn-title">
+              <span>Dual-Engine Pipe &amp; AEAD Decryption</span>
+              <span class="step-btn-tag">age v1.3+ &amp; ChaCha20-Poly1305</span>
+            </div>
+            <div class="step-btn-desc">
+              Streams decrypted bytes directly over <code>subprocess.PIPE</code> from <code>age -d</code> or verifies authenticated <code>Scrypt + ChaCha20-Poly1305</code> envelopes in RAM.
+            </div>
+          </button>
+
+          <button type="button" class="pipeline-step-btn" data-step="2" role="tab" aria-selected="false">
+            <div class="step-btn-title">
+              <span>SHA-256 Verified Clipboard Auto-Wipe</span>
+              <span class="step-btn-tag">Wayland / X11 / macOS</span>
+            </div>
+            <div class="step-btn-desc">
+              Fixes the classic clipboard timer bug: hashes the secret before spawning a detached session and only clears the clipboard after 20s if its SHA-256 still matches.
+            </div>
+          </button>
+
+          <button type="button" class="pipeline-step-btn" data-step="3" role="tab" aria-selected="false">
+            <div class="step-btn-title">
+              <span>Zero-Trace Child Process Injection</span>
+              <span class="step-btn-tag">ram-vault exec -- cmd</span>
+            </div>
+            <div class="step-btn-desc">
+              Unlocks the vault in RAM, populates the child process environment dictionary, wipes the parent dict immediately, and executes your bot or script without shell interpolation.
+            </div>
+          </button>
+        </div>
+
+        <div class="pipeline-code-stage" role="tabpanel">
+          <div class="code-stage-header">
+            <span id="codeStageFile">ram_vault/crypto.py — Kernel &amp; Memory Hardening</span>
+            <span>MIT / Sovereign Verified</span>
+          </div>
+          <pre class="code-stage-pre" id="codeStagePre"><code>import os, resource, tempfile
+
+# 1. Disable core dumps immediately on module import
+# Decrypted heap memory can NEVER be flushed to /var/lib/systemd/coredump
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+def atomic_write_encrypted(vault_path: str, ciphertext: bytes) -&gt; None:
+    """Atomically write already-encrypted bytes with mode 0600."""
+    parent = os.path.dirname(os.path.abspath(vault_path))
+    os.makedirs(parent, mode=0o700, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".vault_tmp_")
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(ciphertext)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, vault_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)</code></pre>
+          <div class="code-stage-footer" id="codeStageFooter">
+            ✓ Verified by tests/test_vault.py::test_rlimit_core_disabled &amp; test_vault_file_atomic_save_and_unlock
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 4: BLACK FRIDAY PRICING & COMMERCIAL LICENSE CHECKOUT
+         ====================================================================== -->
+    <section class="section-block" id="pricing" style="border-bottom: none; padding-bottom: 0;">
+      <h2 class="section-heading">BLACK FRIDAY LAUNCH PRICING // OWN YOUR VAULT</h2>
+      <p class="section-lead">
+        Stop renting access to your own API keys. Grab the <strong>$19.00 Black Friday Lifetime Deal</strong> (4.76-month breakeven vs. the $3.99/mo plan) before pricing returns to $39.99 Lifetime / $6.99 Monthly.
+      </p>
+
+      <div class="pricing-split-layout">
+        <!-- Tier 1: Open Core -->
+        <div class="pricing-slab">
+          <div>
+            <div class="slab-tier-title">
+              <span>OPEN-CORE CLI</span>
+              <span class="cat-pill">FOSS MIT</span>
+            </div>
+            <p class="slab-Sub">Core single-vault encryption engine for personal Linux exploration.</p>
+            <div class="slab-price-block">
+              <span class="slab-amount">$0</span>
+              <span class="slab-period"> / forever</span>
+              <div class="slab-regular" style="color: var(--text-dim);">Self-built from source</div>
+            </div>
+            <ul class="slab-features">
+              <li><span class="feat-check">✓</span><span>Core <code>age</code> &amp; ChaCha20-Poly1305 encryption</span></li>
+              <li><span class="feat-check">✓</span><span><code>RLIMIT_CORE = (0, 0)</code> memory protection</span></li>
+              <li><span class="feat-check">✓</span><span>20-second SHA-256 clipboard auto-wipe</span></li>
+              <li><span class="feat-check">✓</span><span>Single local vault file support</span></li>
+            </ul>
+          </div>
+          <a href="#instant-checkout" class="btn-secondary-cipher" data-select-plan="foss">Get Open-Core Install Command</a>
+        </div>
+
+        <!-- Tier 2: Black Friday Monthly -->
+        <div class="pricing-slab">
+          <div>
+            <div class="slab-tier-title">
+              <span>PRO MONTHLY</span>
+              <span class="offer-tag">SAVE 43%</span>
+            </div>
+            <p class="slab-Sub">Full TUI &amp; multi-vault automation suite with low monthly commitment.</p>
+            <div class="slab-price-block">
+              <span class="slab-amount">$3.99</span>
+              <span class="slab-period"> / month</span>
+              <div class="slab-regular">Normally <s>$6.99/month</s> · Black Friday Rate</div>
+            </div>
+            <ul class="slab-features">
+              <li><span class="feat-check">✓</span><span>Everything in Open-Core + Full Rich TUI</span></li>
+              <li><span class="feat-check">✓</span><span>One-command <code>.env</code> Shredder &amp; Migrator</span></li>
+              <li><span class="feat-check">✓</span><span>Multi-profile vaults (<code>dev</code>, <code>prod</code>, <code>quant</code>)</span></li>
+              <li><span class="feat-check">✓</span><span>Headless CI &amp; systemd service injector templates</span></li>
+              <li><span class="feat-check">✓</span><span>Priority updates &amp; commercial usage rights</span></li>
+            </ul>
+          </div>
+          <a href="#instant-checkout" class="btn-secondary-cipher" data-select-plan="monthly">Lock In $3.99/mo Rate →</a>
+        </div>
+
+        <!-- Tier 3: Black Friday Lifetime Deal -->
+        <div class="pricing-slab is-lifetime">
+          <div>
+            <div class="slab-tier-title">
+              <span>SOVEREIGN LIFETIME</span>
+              <span class="offer-tag">52% OFF · BEST SELLER</span>
+            </div>
+            <p class="slab-Sub">Pay once, own forever across every workstation, homelab node, and AI rig.</p>
+            <div class="slab-price-block">
+              <span class="slab-amount">$19.00</span>
+              <span class="slab-period"> / one-time</span>
+              <div class="slab-regular">Normally <s>$39.99</s> · Beats monthly in 4.8 months</div>
+            </div>
+            <ul class="slab-features">
+              <li><span class="feat-check">✓</span><span><strong>Lifetime Commercial License</strong> (zero subscriptions)</span></li>
+              <li><span class="feat-check">✓</span><span>Unlimited machines, homelab servers &amp; AI agents</span></li>
+              <li><span class="feat-check">✓</span><span><code>age-keygen</code> X25519 hardware/identity key automation</span></li>
+              <li><span class="feat-check">✓</span><span>Complete source bundle + standalone wheel distribution</span></li>
+              <li><span class="feat-check">✓</span><span>All future v1.x &amp; v2.x releases included forever</span></li>
+            </ul>
+          </div>
+          <a href="#instant-checkout" class="btn-primary-gold" data-select-plan="lifetime">Buy Lifetime License ($19.00) →</a>
+        </div>
+      </div>
+
+      <!-- Instant Checkout & CLI Provisioning Box -->
+      <div class="checkout-console" id="instant-checkout">
+        <div>
+          <div class="checkout-title" id="selectedPlanHeading">SELECTED OFFER: SOVEREIGN LIFETIME ($19.00 BLACK FRIDAY)</div>
+          <p class="checkout-desc" id="selectedPlanDesc">
+            Includes full commercial license, standalone Python package + wheel, interactive Rich TUI, headless <code>ram-vault exec</code> agent injector, and lifetime updates.
+          </p>
+          <div class="cta-row">
+            <a href="mailto:me@mrvh.org?subject=RAM%20Vault%20Black%20Friday%20Lifetime%20License%20(%2419.00)&body=Hi%20Mr.%20vH%2C%0A%0AI'd%20like%20to%20claim%20the%20RAM%20Vault%20Black%20Friday%20Lifetime%20License%20(%2419.00)." class="btn-primary-gold" id="checkoutActionLink">
+              Complete $19.00 Order &amp; Get License Key →
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 8px;">
+            INSTANT LOCAL VERIFICATION &amp; AUDIT COMMAND:
+          </div>
+          <div class="install-cmd-box">
+            <code id="installCmdText">pip install -e ~/Projects/ram-vault &amp;&amp; ram-vault audit</code>
+            <button type="button" class="copy-cmd-btn" id="copyInstallCmdBtn">Copy</button>
+          </div>
+          <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); margin-top: 10px;">
+            Binary alias: <code>ram-vault</code> or <code>rvault</code> · 100% offline capable · Zero telemetry.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div>RAM VAULT v1.0 // Forged by Wilhelm von Huzin (Mr. vH) · MRVH Ventures</div>
+    <div>Zero-Disk-Plaintext Architecture · age v1.3+ &amp; ChaCha20-Poly1305 AEAD</div>
+  </footer>
+
+  <!-- ========================================================================
+       INTERACTIVE CONTROLLER SCRIPT
+       ======================================================================== -->
+  <script>
+    (function () {
+      /* 1. "SHHHHH! SECRET!" ABLITERATED INTRO CONTROLLER */
+      const overlay = document.getElementById('shhIntroOverlay');
+      const stage = document.getElementById('shhStage');
+      const skipBtn = document.getElementById('shhSkipBtn');
+      const replayBtn = document.getElementById('replayShhBtn');
+      const subline = document.getElementById('shhSubline');
+      const statusReadout = document.getElementById('shhStatusReadout');
+
+      let introTimers = [];
+      function clearIntroTimers() {
+        introTimers.forEach(t => clearTimeout(t));
+        introTimers = [];
+      }
+
+      function dismissIntro() {
+        clearIntroTimers();
+        overlay.classList.add('is-dismissed');
+      }
+
+      function playShhIntro() {
+        clearIntroTimers();
+        stage.classList.remove('is-abliterating');
+        overlay.classList.remove('is-dismissed');
+        subline.textContent = 'PLAINTEXT .ENV DETECTED — INITIATING ABLITERATION...';
+        statusReadout.textContent = 'LOCKING KERNEL RLIMIT_CORE = (0, 0)...';
+
+        introTimers.push(setTimeout(() => {
+          stage.classList.add('is-abliterating');
+          subline.textContent = 'PLAINTEXT ABLITERATED // PIPED TO LOCKED RAM';
+          statusReadout.textContent = '0 BYTES OF PLAINTEXT ON SSD // VAULT SECURED ✓';
+        }, 650));
+
+        introTimers.push(setTimeout(() => {
+          dismissIntro();
+        }, 2350));
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('nointro') === '1') {
+        overlay.classList.add('is-dismissed');
+      } else {
+        playShhIntro();
+      }
+
+      skipBtn.addEventListener('click', dismissIntro);
+      replayBtn.addEventListener('click', playShhIntro);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !overlay.classList.contains('is-dismissed')) {
+          dismissIntro();
+        }
+      });
+
+      /* 2. PLAYABLE LIVE RAM VAULT TUI SIMULATOR */
+      const initialSecrets = [
+        { key: 'coinbase_readonly_id', category: 'crypto', value: 'cb_live_98f72a104e88c31b', updated: '2026-11-16T09:30Z' },
+        { key: 'openai_prod_key', category: 'ai-agent', value: 'sk-proj-44109x8b771c92a0', updated: '2026-11-16T09:31Z' },
+        { key: 'kraken_quant_secret', category: 'trading', value: 'kr_sec_7710f92b4c1108a9e', updated: '2026-11-16T09:32Z' },
+        { key: 'cloudflare_zone_token', category: 'infra', value: 'cf_tok_1928374655aabbccd', updated: '2026-11-16T09:34Z' }
+      ];
+
+      let vaultRows = initialSecrets.map(s => ({ ...s }));
+      let selectedIdx = 0;
+      let revealedIdx = null;
+      let isVaultLocked = false;
+      let ttlInterval = null;
+
+      const tbody = document.getElementById('tuiTableBody');
+      const logBox = document.getElementById('tuiConsoleLog');
+      const lockBadge = document.getElementById('tuiLockBadge');
+      const ttlBar = document.getElementById('ttlWipeBar');
+      const ttlLabel = document.getElementById('ttlWipeLabel');
+      const ttlSeconds = document.getElementById('ttlWipeSeconds');
+      const ttlFill = document.getElementById('ttlProgressFill');
+      const addDrawer = document.getElementById('tuiAddDrawer');
+
+      function renderTuiTable() {
+        tbody.innerHTML = '';
+        if (isVaultLocked) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td colspan="4" style="text-align:center; color: var(--redact-crimson); padding: 24px;">
+            🔒 RAM BUFFER ZEROED (0x00000000) &amp; VAULT LOCKED. Click here or any action button to re-unlock via stdout pipe.
+          </td>`;
+          tr.addEventListener('click', unlockSimulatedVault);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        vaultRows.forEach((row, idx) => {
+          const tr = document.createElement('tr');
+          if (idx === selectedIdx) tr.classList.add('is-selected');
+          const isPeek = idx === revealedIdx;
+          const previewHtml = isPeek
+            ? `<span class="secret-revealed">${row.value}</span>`
+            : `<span class="secret-masked">${'•'.repeat(12)} (${row.value.length} chars)</span>`;
+
+          tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td><strong>${row.key}</strong></td>
+            <td><span class="cat-pill">${row.category}</span></td>
+            <td>${previewHtml}</td>
+          `;
+          tr.addEventListener('click', () => {
+            selectedIdx = idx;
+            revealedIdx = null;
+            renderTuiTable();
+            logBox.textContent = `> Selected key #${idx + 1} (${row.key}). Ready for [c] Copy w/ TTL, [v] Peek, or [r] Exec.`;
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      function unlockSimulatedVault() {
+        isVaultLocked = false;
+        vaultRows = initialSecrets.map(s => ({ ...s }));
+        lockBadge.textContent = '● DECRYPTED IN RAM ONLY';
+        lockBadge.style.color = 'var(--cipher-green)';
+        renderTuiTable();
+        logBox.textContent = '> Executed `age -d vault.age` into stdout pipe. Decrypted in locked RAM (RLIMIT_CORE=0).';
+      }
+
+      document.getElementById('btnCopyTtl').addEventListener('click', () => {
+        if (isVaultLocked) unlockSimulatedVault();
+        const target = vaultRows[selectedIdx];
+        revealedIdx = null;
+        renderTuiTable();
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(target.value).catch(() => {});
+        }
+
+        if (ttlInterval) clearInterval(ttlInterval);
+        let remaining = 20.0;
+        ttlBar.classList.add('is-active');
+        ttlLabel.textContent = `SHA-256 Clipboard Guard Armed for '${target.key}'`;
+        ttlSeconds.textContent = '20.0s';
+        ttlFill.style.transform = 'scaleX(1)';
+        logBox.textContent = `> Copied '${target.key}' via wl-copy. Detached SHA-256 verifier will wipe clipboard in 20s unless you copy something else.`;
+
+        ttlInterval = setInterval(() => {
+          remaining = Math.max(0, remaining - 0.2);
+          ttlSeconds.textContent = remaining.toFixed(1) + 's';
+          ttlFill.style.transform = `scaleX(${remaining / 20})`;
+          if (remaining <= 0) {
+            clearInterval(ttlInterval);
+            ttlBar.classList.remove('is-active');
+            logBox.textContent = `> 🧹 20s TTL expired: SHA-256 digest matched '${target.key}' — clipboard wiped clean.`;
+          }
+        }, 200);
+      });
+
+      document.getElementById('btnPeekSecret').addEventListener('click', () => {
+        if (isVaultLocked) unlockSimulatedVault();
+        revealedIdx = revealedIdx === selectedIdx ? null : selectedIdx;
+        renderTuiTable();
+        const target = vaultRows[selectedIdx];
+        logBox.textContent = revealedIdx !== null
+          ? `> Peeking '${target.key}' in RAM for 1 turn. Any next action auto-masks value.`
+          : `> Masked '${target.key}'.`;
+      });
+
+      document.getElementById('btnAddSecret').addEventListener('click', () => {
+        if (isVaultLocked) unlockSimulatedVault();
+        addDrawer.classList.toggle('is-open');
+        if (addDrawer.classList.contains('is-open')) {
+          document.getElementById('newSecretKey').focus();
+        }
+      });
+
+      document.getElementById('confirmAddSecretBtn').addEventListener('click', () => {
+        const k = document.getElementById('newSecretKey').value.trim() || 'custom_api_key';
+        const v = document.getElementById('newSecretVal').value.trim() || 'sk_custom_9918273645';
+        vaultRows.push({
+          key: k,
+          category: 'custom',
+          value: v,
+          updated: 'Just now'
+        });
+        selectedIdx = vaultRows.length - 1;
+        revealedIdx = null;
+        addDrawer.classList.remove('is-open');
+        document.getElementById('newSecretKey').value = '';
+        document.getElementById('newSecretVal').value = '';
+        renderTuiTable();
+        logBox.textContent = `> Encrypted '${k}' with Scrypt + ChaCha20-Poly1305 and committed via atomic mkstemp(0600) + os.replace.`;
+      });
+
+      document.getElementById('btnExecSubproc').addEventListener('click', () => {
+        if (isVaultLocked) unlockSimulatedVault();
+        const target = vaultRows[selectedIdx];
+        revealedIdx = null;
+        renderTuiTable();
+        const envName = target.key.toUpperCase();
+        logBox.textContent = `> ram-vault exec -k ${target.key} -- python3 bot.py  [Injected $${envName} into child PID 48219 RAM env; parent dict cleared]`;
+      });
+
+      document.getElementById('btnLockVault').addEventListener('click', () => {
+        isVaultLocked = true;
+        revealedIdx = null;
+        if (ttlInterval) clearInterval(ttlInterval);
+        ttlBar.classList.remove('is-active');
+        lockBadge.textContent = '🔒 RAM ZEROED & LOCKED';
+        lockBadge.style.color = 'var(--sovereign-gold)';
+        renderTuiTable();
+        logBox.textContent = '> secrets.clear() executed. All plaintext references purged from RAM and vault locked.';
+      });
+
+      document.getElementById('focusTuiBtn').addEventListener('click', () => {
+        document.getElementById('liveTuiSimulator').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('btnPeekSecret').click();
+      });
+
+      renderTuiTable();
+
+      /* 3. PIPELINE CODE INSPECTOR TABS */
+      const pipelineSnippets = [
+        {
+          file: 'ram_vault/crypto.py — Kernel & Memory Hardening',
+          code: `import os, resource, tempfile
+
+# 1. Disable core dumps immediately on module import
+# Decrypted heap memory can NEVER be flushed to /var/lib/systemd/coredump
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+def atomic_write_encrypted(vault_path: str, ciphertext: bytes) -> None:
+    """Atomically write already-encrypted bytes with mode 0600."""
+    parent = os.path.dirname(os.path.abspath(vault_path))
+    os.makedirs(parent, mode=0o700, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".vault_tmp_")
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(ciphertext)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, vault_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)`,
+          footer: '✓ Verified by tests/test_vault.py::test_rlimit_core_disabled & test_vault_file_atomic_save_and_unlock'
+        },
+        {
+          file: 'ram_vault/crypto.py — Dual age Pipe + ChaCha20-Poly1305 AEAD',
+          code: `def encrypt_bytes_aead(plaintext: bytes, passphrase: str) -> bytes:
+    """Encrypt bytes in RAM using Scrypt (N=2**15) + ChaCha20-Poly1305."""
+    salt = os.urandom(16)
+    nonce = os.urandom(12)
+    key = Scrypt(salt=salt, length=32, n=2**15, r=8, p=1).derive(passphrase.encode())
+    ciphertext = ChaCha20Poly1305(key).encrypt(nonce, plaintext, MAGIC_HEADER)
+    return MAGIC_HEADER + base64.b64encode(salt + nonce + ciphertext) + b"\\n"
+
+def decrypt_bytes_age_identity(ciphertext: bytes, identity_file: str) -> bytes:
+    """Decrypt via age X25519 identity directly into stdout pipe (0 disk bytes)."""
+    res = subprocess.run(
+        ["age", "-d", "-i", identity_file],
+        input=ciphertext, stdout=subprocess.PIPE, check=True
+    )
+    return res.stdout`,
+          footer: '✓ Verified by tests/test_vault.py::test_aead_roundtrip & test_age_keypair_roundtrip_if_available'
+        },
+        {
+          file: 'ram_vault/clipboard.py — SHA-256 Verified TTL Auto-Wipe',
+          code: `def copy_with_ttl(secret: str, ttl: int = 20) -> bool:
+    """Wipes clipboard after TTL only if SHA-256 still matches the secret."""
+    copy_cmd, paste_cmd = detect_clipboard_tools()
+    secret_bytes = secret.encode("utf-8")
+    digest = hashlib.sha256(secret_bytes).hexdigest()
+    subprocess.run(copy_cmd, input=secret_bytes, check=True)
+
+    wipe_py = (
+        f"import hashlib, subprocess, time; time.sleep({int(ttl)}); "
+        f"res = subprocess.run({paste_cmd!r}, stdout=subprocess.PIPE); "
+        f"cur = hashlib.sha256(res.stdout).hexdigest(); "
+        f"subprocess.run({copy_cmd!r}, input=b'') if cur == {digest!r} else None"
+    )
+    subprocess.Popen([sys.executable, "-c", wipe_py], start_new_session=True)
+    return True`,
+          footer: '✓ Supports Wayland (wl-copy), X11 (xclip), and macOS (pbcopy) without clobbering newer copies'
+        },
+        {
+          file: 'ram_vault/cli.py — Zero-Trace Child Process Environment Injection',
+          code: `def cmd_exec(args: argparse.Namespace) -> int:
+    pw = _resolve_passphrase(args)
+    entries = unlock_vault_file(args.vault, passphrase=pw, identity_file=args.identity)
+    env = dict(os.environ)
+    try:
+        for k in (args.keys.split(",") if args.keys else entries.keys()):
+            env[k.strip().upper()] = entries[k.strip()].value
+    finally:
+        # Immediately zero parent dictionary before child execution
+        entries.clear()
+
+    cmd = args.cmd[1:] if args.cmd[0] == "--" else args.cmd
+    return subprocess.run(cmd, env=env).returncode`,
+          footer: '✓ Verified by tests/test_vault.py::test_cli_set_get_exec'
+        }
+      ];
+
+      const stepBtns = document.querySelectorAll('.pipeline-step-btn');
+      const stageFile = document.getElementById('codeStageFile');
+      const stagePre = document.getElementById('codeStagePre');
+      const stageFooter = document.getElementById('codeStageFooter');
+
+      stepBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          stepBtns.forEach(b => {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-selected', 'true');
+          const item = pipelineSnippets[Number(btn.dataset.step)];
+          stageFile.textContent = item.file;
+          stagePre.textContent = item.code;
+          stageFooter.textContent = item.footer;
+        });
+      });
+
+      /* 4. PRICING PLAN SELECTOR & COPY INSTALL COMMAND */
+      const planLinks = document.querySelectorAll('[data-select-plan]');
+      const planHeading = document.getElementById('selectedPlanHeading');
+      const planDesc = document.getElementById('selectedPlanDesc');
+      const actionLink = document.getElementById('checkoutActionLink');
+
+      planLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          const plan = link.dataset.selectPlan;
+          if (plan === 'lifetime') {
+            planHeading.textContent = 'SELECTED OFFER: SOVEREIGN LIFETIME ($19.00 BLACK FRIDAY — 52% OFF)';
+            planDesc.textContent = 'One-time $19.00 payment (normally $39.99). Unlimited machines, full Rich TUI, .env migrator, age X25519 automation, and lifetime updates.';
+            actionLink.textContent = 'Complete $19.00 Lifetime Order →';
+            actionLink.href = 'mailto:me@mrvh.org?subject=RAM%20Vault%20Black%20Friday%20Lifetime%20License%20(%2419.00)';
+          } else if (plan === 'monthly') {
+            planHeading.textContent = 'SELECTED OFFER: PRO MONTHLY ($3.99/MO BLACK FRIDAY — 43% OFF)';
+            planDesc.textContent = '$3.99/month locked in (normally $6.99/mo). Full Rich TUI, .env migrator, multi-vault support, and commercial usage rights.';
+            actionLink.textContent = 'Start $3.99/mo Pro Subscription →';
+            actionLink.href = 'mailto:me@mrvh.org?subject=RAM%20Vault%20Black%20Friday%20Monthly%20Plan%20(%243.99%2Fmo)';
+          } else {
+            planHeading.textContent = 'SELECTED OFFER: OPEN-CORE CLI ($0 MIT COMMUNITY)';
+            planDesc.textContent = 'Run the local install & security audit command on the right to start encrypting secrets in RAM immediately.';
+            actionLink.textContent = 'View Source in ~/Projects/ram-vault →';
+            actionLink.href = '#pipeline';
+          }
+        });
+      });
+
+      const copyInstallBtn = document.getElementById('copyInstallCmdBtn');
+      copyInstallBtn.addEventListener('click', () => {
+        const cmd = document.getElementById('installCmdText').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cmd).catch(() => {});
+        }
+        copyInstallBtn.textContent = 'Copied!';
+        setTimeout(() => { copyInstallBtn.textContent = 'Copy'; }, 2000);
+      });
+    })();
+  </script>
+</body>
+</html>

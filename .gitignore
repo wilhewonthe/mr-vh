@@ -1,0 +1,16 @@
+# Environment & Secrets
+.env*
+*.key
+*.pem
+
+# Dependencies & Build Cache
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Runtime data & logs
+*.log
+**/data/state.json
+**/data/trades.csv

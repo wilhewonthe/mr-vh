@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-16T17:58:00Z",
+  "title": "Design System: MRVH Ventures — RAM Vault",
+  "extensions": {
+    "colorMeta": {
+      "bg-obsidian": {
+        "role": "neutral",
+        "displayName": "Obsidian Void",
+        "canonical": "#07090e",
+        "tonalRamp": ["#05070b", "#07090e", "#0c1018", "#111722", "#161f2e", "#1f2c40", "#2c405e", "#7992ad"]
+      },
+      "bg-chamber": {
+        "role": "neutral",
+        "displayName": "Vault Chamber",
+        "canonical": "#0c1018",
+        "tonalRamp": ["#07090e", "#0c1018", "#111722", "#161f2e", "#1f2c40", "#2c405e", "#526b88", "#9cb2c9"]
+      },
+      "bg-panel": {
+        "role": "neutral",
+        "displayName": "Panel Slate",
+        "canonical": "#111722",
+        "tonalRamp": ["#07090e", "#0c1018", "#111722", "#161f2e", "#1f2c40", "#2c405e", "#7992ad", "#eef4fa"]
+      },
+      "bg-elevated": {
+        "role": "neutral",
+        "displayName": "Elevated Control",
+        "canonical": "#161f2e",
+        "tonalRamp": ["#07090e", "#0c1018", "#111722", "#161f2e", "#1f2c40", "#2c405e", "#7992ad", "#eef4fa"]
+      },
+      "border-line": {
+        "role": "neutral",
+        "displayName": "Structural Line",
+        "canonical": "#1f2c40",
+        "tonalRamp": ["#0c1018", "#111722", "#161f2e", "#1f2c40", "#2c405e", "#466085", "#7992ad", "#c5d6e8"]
+      },
+      "border-bright": {
+        "role": "neutral",
+        "displayName": "Bright Chamber Border",
+        "canonical": "#2c405e",
+        "tonalRamp": ["#0c1018", "#161f2e", "#1f2c40", "#2c405e", "#3f5980", "#5b7aa6", "#9cb2c9", "#eef4fa"]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Cryo Bone",
+        "canonical": "#eef4fa",
+        "tonalRamp": ["#161f2e", "#2c405e", "#526b88", "#7992ad", "#9cb2c9", "#bfd0e2", "#dce7f3", "#eef4fa"]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Slate",
+        "canonical": "#9cb2c9",
+        "tonalRamp": ["#111722", "#1f2c40", "#354966", "#546e91", "#7992ad", "#9cb2c9", "#c4d4e5", "#eef4fa"]
+      },
+      "text-dim": {
+        "role": "neutral",
+        "displayName": "Dim Steel",
+        "canonical": "#7992ad",
+        "tonalRamp": ["#0c1018", "#161f2e", "#2c405e", "#465f80", "#607999", "#7992ad", "#a6b9ce", "#dce7f3"]
+      },
+      "cipher-green": {
+        "role": "primary",
+        "displayName": "Cipher Phosphor Green",
+        "canonical": "#10b981",
+        "tonalRamp": ["#052e22", "#064e3b", "#047857", "#059669", "#10b981", "#34d399", "#6ee7b7", "#d1fae5"]
+      },
+      "sovereign-gold": {
+        "role": "primary",
+        "displayName": "Sovereign Bullion Gold",
+        "canonical": "#e5b842",
+        "tonalRamp": ["#332607", "#5c450d", "#8a6814", "#b88c1b", "#e5b842", "#ecc869", "#f3da96", "#fbf1d6"]
+      },
+      "redact-crimson": {
+        "role": "secondary",
+        "displayName": "Abliterated Redact Crimson",
+        "canonical": "#f43f5e",
+        "tonalRamp": ["#3b0712", "#690d20", "#9f1239", "#e11d48", "#f43f5e", "#fb7185", "#fda4af", "#ffe4e6"]
+      },
+      "cyber-cyan": {
+        "role": "tertiary",
+        "displayName": "Cyber Pipe Cyan",
+        "canonical": "#00d8ec",
+        "tonalRamp": ["#042a30", "#084c57", "#0c7485", "#0ea5bd", "#00d8ec", "#38e8f8", "#7ef2fc", "#cffafe"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline and classified intro centerpiece in Ethnocentric."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Major standalone section headings (h2) in Ethnocentric."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Pricing tier titles, pipeline defense layer headers, and primary CTA buttons in Nasalization."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Technical narrative and forensic audit descriptions (65-68ch measure)."
+      },
+      "label": {
+        "displayName": "Label & Telemetry Mono",
+        "purpose": "Live TUI rows, SHA-256 countdown timers, status chips, and Python code inspection with tabular numerals."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Primary exponential ease-out for the Shhhhh! intro shutter clip-path, abliteration bar sweep, and CTA hover elevation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Gold CTA Button",
+      "kind": "button",
+      "refersTo": "button-primary-gold",
+      "description": "High-contrast Sovereign Gold conversion button for the $19.00 Black Friday Lifetime offer.",
+      "html": "<button class=\"ds-btn-primary-gold\">Claim $19.00 Black Friday Lifetime →</button>",
+      "css": ".ds-btn-primary-gold { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #e5b842; color: #07090e; font-family: 'Nasalization', sans-serif; font-size: 0.92rem; font-weight: 700; padding: 14px 20px; border-radius: 10px; border: none; cursor: pointer; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s; } .ds-btn-primary-gold:hover { background: #eef4fa; color: #07090e; transform: translateY(-2px); } .ds-btn-primary-gold:focus-visible { outline: 2px solid #10b981; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Cipher Action Button",
+      "kind": "button",
+      "refersTo": "button-secondary-cipher",
+      "description": "Monospace terminal action button framed in Cipher Green for technical inspection and secondary flows.",
+      "html": "<button class=\"ds-btn-secondary-cipher\">Test Live RAM TUI →</button>",
+      "css": ".ds-btn-secondary-cipher { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #161f2e; color: #10b981; font-family: ui-monospace, 'Cascadia Code', monospace; font-size: 0.86rem; font-weight: 600; padding: 14px 18px; border-radius: 10px; border: 1px solid #10b981; cursor: pointer; transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s; } .ds-btn-secondary-cipher:hover { background: #10b981; color: #07090e; } .ds-btn-secondary-cipher:focus-visible { outline: 2px solid #10b981; outline-offset: 3px; }"
+    },
+    {
+      "name": "TUI Hotkey Control Button",
+      "kind": "button",
+      "refersTo": "tui-action-btn",
+      "description": "Interactive hotkey command button inside the playable RAM Vault TUI simulator.",
+      "html": "<button class=\"ds-tui-action-btn\"><kbd>[c]</kbd>Copy w/ 20s Wipe</button>",
+      "css": ".ds-tui-action-btn { font-family: ui-monospace, 'Cascadia Code', monospace; font-size: 0.78rem; background: #161f2e; color: #eef4fa; border: 1px solid #2c405e; padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; } .ds-tui-action-btn kbd { color: #10b981; font-weight: 700; margin-right: 4px; } .ds-tui-action-btn:hover { border-color: #00d8ec; color: #00d8ec; } .ds-tui-action-btn:focus-visible { outline: 2px solid #10b981; outline-offset: 3px; }"
+    },
+    {
+      "name": "Telemetry Status Chip",
+      "kind": "chip",
+      "refersTo": "telemetry-chip",
+      "description": "Tabular monospace status pill displaying kernel and cryptographic posture.",
+      "html": "<span class=\"ds-telemetry-chip\"><span class=\"ds-led-dot\"></span>RLIMIT_CORE: (0, 0) LOCKED</span>",
+      "css": ".ds-telemetry-chip { font-family: ui-monospace, 'Cascadia Code', monospace; font-size: 0.78rem; padding: 6px 12px; border-radius: 999px; background: #111722; border: 1px solid #2c405e; color: #eef4fa; display: inline-flex; align-items: center; gap: 8px; } .ds-led-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block; }"
+    },
+    {
+      "name": "TUI Secret Input Field",
+      "kind": "input",
+      "refersTo": "tui-input",
+      "description": "Monospace key/secret input inside the live TUI inline rotation drawer.",
+      "html": "<input type=\"text\" class=\"ds-tui-input\" placeholder=\"Key name (e.g. BYBIT_API_KEY)\" />",
+      "css": ".ds-tui-input { background: #111722; border: 1px solid #1f2c40; color: #eef4fa; font-family: ui-monospace, 'Cascadia Code', monospace; font-size: 0.8rem; padding: 8px 10px; border-radius: 6px; caret-color: #10b981; } .ds-tui-input:focus-visible { outline: 2px solid #10b981; outline-offset: 3px; border-color: #10b981; }"
+    },
+    {
+      "name": "Sovereign Lifetime Pricing Slab",
+      "kind": "card",
+      "refersTo": "pricing-slab-lifetime",
+      "description": "Featured commercial licensing chamber highlighted with a 1px Sovereign Gold border and subtle top-down gold wash.",
+      "html": "<div class=\"ds-pricing-slab\"><div class=\"ds-slab-header\"><span>SOVEREIGN LIFETIME</span><span class=\"ds-offer-tag\">52% OFF · BEST SELLER</span></div><div class=\"ds-slab-price\">$19.00 <span class=\"ds-slab-was\">$39.99</span></div></div>",
+      "css": ".ds-pricing-slab { background: linear-gradient(180deg, rgba(229, 184, 66, 0.08) 0%, #0c1018 45%); border: 1px solid #e5b842; border-radius: 14px; padding: 24px; color: #eef4fa; font-family: -apple-system, BlinkMacSystemFont, sans-serif; } .ds-slab-header { font-family: 'Nasalization', sans-serif; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; } .ds-offer-tag { font-family: ui-monospace, monospace; font-size: 0.72rem; background: #e5b842; color: #07090e; padding: 4px 10px; border-radius: 999px; font-weight: 700; } .ds-slab-price { font-family: ui-monospace, monospace; font-size: 2.1rem; font-weight: 700; } .ds-slab-was { font-size: 0.9rem; color: #f43f5e; text-decoration: line-through; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Volatile Cipher Chamber",
+    "overview": "The visual system dramatizes the physical erasure of disk plaintext into locked, volatile RAM (RLIMIT_CORE = (0, 0)). Rather than borrowing SaaS marketing tropes—floating glass cards, decorative neon blobs, or ornamental gradients—every surface behaves like a hardened Linux/macOS cryptographic terminal and forensic inspection deck. Deep obsidian grounds absorb ambient glare while high-contrast semantic signals (cipher green, redact crimson, sovereign gold, and cyber cyan) communicate live encryption state, threat posture, and commercial licensing clarity.\n\nTypography pairs aggressive, wide-stance self-hosted sci-fi display lettering (Ethnocentric and Nasalization) with tabular monospace readouts for cryptographic primitives, SHA-256 clipboard countdown timers, and Python source inspection. Interactive components prove product claims directly in the DOM rather than describing them abstractly.",
+    "keyCharacteristics": [
+      "Zero-Ornament Tonal Layering: Depth is established through four stepped obsidian-to-slate chamber surfaces (#07090e → #161f2e) and crisp 1px structural borders (#1f2c40 / #2c405e), never blurred drop-shadow halos.",
+      "Semantic Signal Discipline: Every accent hue maps to a specific operational meaning—verified RAM encryption (#10b981), disk plaintext exposure or redaction (#f43f5e), commercial sovereign ownership (#e5b842), and interactive terminal inspection (#00d8ec).",
+      "Live Proof Over Marketing Claims: First-viewport real estate is shared between the commercial thesis and an interactive TUI state machine with working 20-second SHA-256 clipboard wipe timers and inspectable Python source.",
+      "Standalone Section Headings: Section headings command attention through Ethnocentric scale and weight alone, without eyebrow kickers or decorative side-stripes."
+    ],
+    "rules": [
+      {
+        "name": "The Semantic Signal Rule",
+        "body": "Accent colors never appear as arbitrary background washes; green always means verified/encrypted, crimson always means exposed/abliterated, gold always means commercial ownership or live secret reveal, and cyan always means inspectable code or interactive focus.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tinted Secondary Rule",
+        "body": "Secondary (#9cb2c9) and dim (#7992ad) text tokens are cool blue-tinted steel derived from the obsidian-slate hue angle, never dead neutral gray.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Kicker Rule",
+        "body": "Section headings in Ethnocentric stand on their own authority without small uppercase eyebrow labels above them.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "The root document enforces font-variant-numeric: tabular-nums so countdown timers (20.0s → 0.0s), pricing comparisons, and byte counts never jitter horizontally.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Channel Elevation Rule",
+        "body": "Every container declares its boundary once via a 1px border and tonal background step—never combining borders with blurred drop shadows or neon glow halos.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the four-step obsidian-slate ramp (#07090e, #0c1018, #111722, #161f2e) and 1px borders (#1f2c40 / #2c405e) to separate functional regions without drop shadows.",
+      "Do set primary section and hero headlines in Ethnocentric (line-height: 1.32, letter-spacing: -0.02em) and all cryptographic telemetry, prices, and timers in tabular monospace.",
+      "Do theme browser surfaces explicitly: #10b981 text selection background with #07090e text, #10b981 focus rings (2px solid, 3px offset), and thin dark scrollbars (#2c405e thumb on #07090e track).",
+      "Do back every security claim with inspectable primitives (RLIMIT_CORE = (0, 0), age -d, ChaCha20-Poly1305, SHA-256 clipboard digest check)."
+    ],
+    "donts": [
+      "Don't place small uppercase eyebrow kickers or numbered labels above Ethnocentric headings.",
+      "Don't nest cards inside cards; keep pricing tiers and TUI sub-wells as flat structural compartments separated by hairlines.",
+      "Don't apply gradient text, neon box-shadow halos, or thick colored border-left stripes on callouts or code blocks.",
+      "Don't use neutral grays (#888, #aaa) for secondary text on dark obsidian surfaces; always use the cool steel ramp (#9cb2c9, #7992ad)."
+    ]
+  }
+}
